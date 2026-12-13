@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.DS_Store
+.pytest_cache/
+*.pt
+report/*.aux
+report/*.log
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+*.synctex.gz
