@@ -18,11 +18,7 @@ import torch.nn as nn
 
 
 class SmallUNet(nn.Module):
-    """Small 2D U-Net for 32 x 32 fields, conditioned on (t, nu).
-
-    Hint: embed t and log(nu) (e.g. a small MLP or sinusoidal features)
-    and add the embedding to the feature maps.
-    """
+    """Small 2D U-Net for 32 x 32 fields, conditioned on (t, nu)."""
 
     def __init__(self, in_channels, out_channels, width=32):
         super().__init__()

@@ -1,0 +1,109 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage[compact,small]{titlesec}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=1.3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bk}{\mathbf{k}}
+
+\title{\vspace{-1.5cm}\textbf{Flow matching contraint par la physique\\ pour des écoulements de Stokes 2D}\\[2pt]\large Contexte et mathématiques du projet P2}
+\author{Arthur Conche}
+\date{Décembre 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.8cm}
+
+\section{Contexte et question}
+Les simulations d'EDP produisent des champs coûteux à calculer et à stocker. Une piste actuelle consiste à apprendre des \emph{modèles génératifs} capables de produire directement des champs plausibles, conditionnés par des paramètres physiques (nombre de Reynolds, viscosité). Le risque est que ces champs \emph{ressemblent} aux données sans respecter la physique : divergence non nulle, mauvais bilan d'énergie. C'est la question du projet ANR MilaDy (ENPC/LISN), qui vise des champs de dynamos MHD en validant d'abord sur des EDP simples.
+
+\textbf{Question.} Un modèle de \emph{flow matching} conditionné par la viscosité $\nu$ génère-t-il des champs de vitesse 2D à divergence nulle, avec le bon spectre d'énergie, pour des $\nu$ vus à l'entraînement et en dehors ? Vaut-il mieux imposer la contrainte par l'architecture ou par la fonction de perte ?
+
+L'intérêt du cadre choisi : la solution est \emph{exacte} et connue en Fourier, donc chaque écart mesuré est attribuable au modèle.
+
+\section{Cadre : Fourier sur le tore}
+On travaille sur $\T^2 = [0,2\pi)^2$ périodique. Toute fonction régulière s'écrit
+$f(\mathbf{x}) = \sum_{\bk\in\Z^2} \hat f_{\bk}\, e^{i\bk\cdot\mathbf{x}}$, et \emph{dériver revient à multiplier} :
+\[
+\widehat{\partial_x f}_{\bk} = i k_x \hat f_{\bk}, \qquad \widehat{\partial_y f}_{\bk} = i k_y \hat f_{\bk}, \qquad \widehat{\Delta f}_{\bk} = -|\bk|^2 \hat f_{\bk}.
+\]
+\textbf{Discrétisation.} Sur une grille $N\times N$, la FFT donne les coefficients pour $k_x,k_y\in\{-N/2,\dots,N/2-1\}$, rangés dans l'ordre $0,1,\dots,N/2-1,-N/2,\dots,-1$ (c'est ce que renvoie \texttt{fftfreq(N, d=1/N)}). Les dérivées spectrales sont alors exactes à la précision machine pour un champ à spectre fini.
+
+\section{Champs à divergence nulle : la fonction de courant}
+Un écoulement incompressible vérifie $\nabla\cdot\bu = \partial_x u + \partial_y v = 0$. On l'obtient en posant, pour une fonction de courant $\psi$ :
+\[
+u = \partial_y \psi, \qquad v = -\partial_x \psi
+\quad\Longrightarrow\quad
+\nabla\cdot\bu = \partial_x\partial_y\psi - \partial_y\partial_x\psi = 0 .
+\]
+En Fourier : $\hat u_{\bk} = i k_y \hat\psi_{\bk}$, $\hat v_{\bk} = -ik_x\hat\psi_{\bk}$, et $ik_x\hat u_{\bk} + ik_y \hat v_{\bk} = 0$ \emph{mode par mode}.
+
+\textbf{Tirage aléatoire.} On prend $\hat\psi_{\bk} = |\bk|^{-\beta}\,\xi_{\bk}$ pour $1\le|\bk|\le k_{\max}$ (zéro sinon), avec $\xi_{\bk}$ gaussiens complexes indépendants, puis on garde la partie réelle de $\psi$. Ainsi $|\hat\bu_{\bk}|^2 = |\bk|^2|\hat\psi_{\bk}|^2 \propto |\bk|^{2-2\beta}$ en moyenne.
+
+\section{L'EDP : Stokes instationnaire}
+On fait évoluer le champ par
+\[
+\partial_t \bu = \nu \Delta \bu - \nabla p, \qquad \nabla\cdot\bu = 0 .
+\]
+Pour un champ initial à divergence nulle sur le tore, la pression est constante et $\nabla p = 0$. Chaque mode est découplé :
+\[
+\frac{d}{dt}\hat\bu_{\bk} = -\nu|\bk|^2\hat\bu_{\bk}
+\quad\Longrightarrow\quad
+\hat\bu_{\bk}(T) = e^{-\nu|\bk|^2 T}\,\hat\bu_{\bk}(0).
+\]
+Le solveur est donc \emph{exact} (une multiplication en Fourier), et il préserve la divergence nulle puisque chaque mode est seulement multiplié par un scalaire. Les petites échelles (grands $|\bk|$) sont amorties d'autant plus vite que $\nu$ est grand : c'est ce que le modèle devra apprendre à reproduire selon $\nu$.
+
+\section{Spectre d'énergie : la vérité théorique}
+L'énergie par couche de nombres d'onde est
+$E(k) = \tfrac12\sum_{k-\frac12\le|\bk|<k+\frac12} |\hat\bu_{\bk}|^2$.
+Mode par mode, l'énergie est multipliée par $e^{-2\nu|\bk|^2T}$, d'où
+\[
+\frac{|\hat\bu_{\bk}(T)|^2}{|\hat\bu_{\bk}(0)|^2} = e^{-2\nu|\bk|^2 T}
+\qquad\text{et}\qquad
+\frac{E_T(k)}{E_0(k)} \approx e^{-2\nu k^2 T}.
+\]
+L'égalité est exacte mode par mode ; par couche elle n'est qu'approchée, car une couche mélange des $|\bk|$ légèrement différents. \emph{Les tests unitaires vérifient donc la loi mode par mode.} En moyenne sur les tirages, la couche $k$ contient environ $2\pi k$ modes, d'où $\mathbb{E}[E_0(k)] \propto k^{3-2\beta}$ pour $1\le k\le k_{\max}$.
+
+\section{Le modèle : flow matching conditionnel}
+On veut transformer un bruit $x_0\sim\mathcal N(0,I)$ en un champ $x_1$ distribué comme les données à viscosité $\nu$. On relie $x_0$ et $x_1$ par le chemin linéaire
+$x_t = (1-t)\,x_0 + t\,x_1$, $t\in[0,1]$, dont la vitesse est $x_1-x_0$.
+Un réseau $v_\theta(x,t,\nu)$ apprend cette vitesse en moyenne :
+\[
+\mathcal L(\theta) = \mathbb E_{t,\,x_0,\,(x_1,\nu)}\big\|\,v_\theta(x_t,t,\nu) - (x_1-x_0)\,\big\|^2 .
+\]
+Le minimiseur est l'espérance conditionnelle $\mathbb E[x_1-x_0\mid x_t,\nu]$ : c'est un champ de vitesses qui transporte la loi du bruit vers la loi des données. Pour \emph{générer}, on intègre l'EDO $\dot x = v_\theta(x,t,\nu)$ de $t=0$ à $t=1$ (schéma d'Euler, 50 à 100 pas) en partant d'un bruit.
+
+\textbf{Deux façons d'imposer la contrainte.}
+\begin{itemize}
+\item \emph{Par la perte} : le réseau sort $(u,v)$ et on ajoute $\lambda\,\|\nabla\cdot\bu\|^2$ à la perte. La contrainte est encouragée, pas garantie.
+\item \emph{Par l'architecture} : le réseau sort $\psi$ et on calcule $(u,v)$ par la dérivée spectrale. La divergence est nulle par construction ; reste à savoir si le spectre est aussi bien appris.
+\end{itemize}
+
+\section{Ce qu'on mesure}
+\begin{itemize}
+\item \textbf{Divergence relative} $\|\nabla\cdot\bu\|_2/\|\nabla\bu\|_2$ des échantillons (sans dimension).
+\item \textbf{Spectre} des échantillons contre $E_0(k)\,e^{-2\nu k^2T}$, avec un écart quantifié (par exemple l'erreur relative sur $\log E$).
+\item \textbf{Interpolation contre extrapolation} : entraînement sur $\nu\in[\nu_{\min},\nu_{\max}]$, test à l'intérieur et à l'extérieur.
+\end{itemize}
+
+\section{Étapes}
+\begin{enumerate}
+\item \textbf{Données} : nombres d'onde, $\psi$ aléatoire, vitesse spectrale, solveur exact ; tests (divergence nulle, loi mode par mode, $\nu=0$ identité).
+\item \textbf{Évaluation} : divergence, spectre, loi théorique ; figures de contrôle (Exp01).
+\item \textbf{Modèle} : petit U-Net 2D conditionné par $(t,\log\nu)$, perte de flow matching, échantillonnage d'Euler.
+\item \textbf{Exp02} : sortie vitesse, mesures en interpolation et extrapolation.
+\item \textbf{Exp03 (bonus)} : contrainte par l'architecture contre par la perte.
+\item \textbf{Variante substitut (plus tard)} : apprendre directement $\bu(0)\mapsto\bu(T)$ et comparer au solveur exact.
+\end{enumerate}
+
+\end{document}

@@ -1,10 +1,17 @@
 """Physical checks: divergence and energy spectrum, compared with theory."""
 import numpy as np
-
+from src.data import wavenumbers
 
 def divergence(vel):
     """Spectral divergence of vel (shape (2, N, N)); returns an (N, N) field."""
-    raise NotImplementedError
+    N = vel.shape[1]
+    KX, KY, _ = wavenumbers(N)
+
+    u_hat = np.fft.fft2(vel[0])
+    v_hat = np.fft.fft2(vel[1])
+    div_hat = 1j * KX *u_hat + 1j *KY *v_hat
+
+    return np.real(np.fft.ifft2(div_hat))
 
 
 def relative_divergence(vel):
@@ -24,3 +31,6 @@ def energy_spectrum(vel):
 def theoretical_spectrum_ratio(k, nu, T):
     """Exact ratio E_T(k) / E_0(k) = exp(-2 * nu * k^2 * T) for unsteady Stokes."""
     raise NotImplementedError
+
+
+
