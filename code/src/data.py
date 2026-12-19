@@ -1,6 +1,5 @@
 """Random divergence-free 2D fields and exact unsteady Stokes solver (periodic grid, spectral)."""
 import numpy as np
-import pandas as pd
 
 def wavenumbers(N):
     """Return KX, KY (shape (N, N)) and K2 = KX**2 + KY**2."""
