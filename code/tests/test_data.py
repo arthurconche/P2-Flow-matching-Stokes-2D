@@ -6,7 +6,7 @@ sys.path.append(str(CODE_DIR))
 
 import numpy as np
 from src.data import random_stream_function, velocity_from_stream, stokes_evolve, wavenumbers, make_dataset
-from src.eval import divergence, energy_spectrum, theoretical_spectrum_ratio
+from src.eval import divergence, energy_spectrum, theoretical_spectrum_ratio, relative_divergence
 
 SEED=42
 
@@ -82,7 +82,7 @@ def test_nu_zero_is_identity():
 def test_make_dataset_form_check():
     n_samples=10
     N, beta, k_max = 32, 2., 8.
-    nus=(1/100)*np.arange(0,20)
+    nus=[0.01, 0.05, 0.1]
     T = 1.
     u_Ts, nus_drawn = make_dataset(n_samples=n_samples, N=N, nus=nus, T=T, beta=beta, k_max=k_max, seed=42)
     assert u_Ts.shape == (n_samples, 2, N, N), "u_Ts is not (2, N, N)"
@@ -91,7 +91,7 @@ def test_make_dataset_form_check():
 def test_make_dataset_nus_drawn_in_nus():
     n_samples=10
     N, beta, k_max = 32, 2., 8.
-    nus=[0.01, 0.05, 0.1]
+    nus=(1/100)*np.arange(0,20)
     T = 1.
     _, nus_drawn = make_dataset(n_samples=n_samples, N=N, nus=nus, T=T, beta=beta, k_max=k_max, seed=42)
 
@@ -120,12 +120,54 @@ def test_make_dataset_divergence_free():
     for i in range(n_samples):
         assert np.max(np.abs(divergence(u_Ts[i]))) < 1e-10, f"Divergence non zero for sample {i}"
 
+def test_energy_spectrum_shape():
+    N, beta, k_max = 32, 2., 8.
+    rng = np.random.default_rng(seed=SEED)
+    psi = random_stream_function(N=N, beta = beta, k_max=k_max, rng=rng)
+    vel=velocity_from_stream(psi)
+    spectrum = energy_spectrum(vel=vel)
+    assert spectrum.shape == (N//2+1, ), "spectrum shape not (N//2+1, )"
 
+def test_energy_spectrum_parseval():
+    N, beta, k_max = 32, 2., 8.
+    rng = np.random.default_rng(seed=SEED)
+    psi = random_stream_function(N=N, beta = beta, k_max=k_max, rng=rng)
+    vel=velocity_from_stream(psi)
+    spectrum = energy_spectrum(vel=vel)
+    nrj = 1/2 * (np.abs(np.fft.fft2(vel[0]))**2 + np.abs(np.fft.fft2(vel[1]))**2)
 
+    assert np.allclose(np.sum(spectrum), np.sum(nrj)), "sum of nrj =/= sum of spectrum"
 
+def test_energy_spectrum_unique_wave():
+    N=32
+    lmbda = 3
+    x = 2*np.pi * np.arange(N)/N
+    X, Y = np.meshgrid(x,x, indexing="ij")
+    psi = np.sin(lmbda*X)
+    vel=velocity_from_stream(psi)
+    spectrum=energy_spectrum(vel=vel)
 
+    assert np.isclose(spectrum[lmbda], np.sum(spectrum)), f"energy not only contained in layer {lmbda}"
 
-    
+def test_relative_divergence_iszero_from_psi():
+    N, beta, k_max = 32, 2., 8.
+    rng = np.random.default_rng(seed=SEED)
+    psi = random_stream_function(N=N, beta = beta, k_max=k_max, rng=rng)
+    vel=velocity_from_stream(psi)
+
+    assert np.abs(relative_divergence(vel=vel)) < 1e-12, "relative divergence is non zero for vel from random stream function"
+
+def test_relative_divergence_known_field():
+    N=32
+    x = 2*np.pi * np.arange(N)/N
+    X, Y = np.meshgrid(x,x, indexing="ij")
+    u = np.sin(X)
+    v = np.sin(Y)
+    vel = np.stack([u,v])
+    relative_div = relative_divergence(vel)
+
+    assert np.isclose(relative_div, 1.), "relative divergence steps away from 1"
+
 
 
 if __name__ == "__main__":
@@ -139,3 +181,8 @@ if __name__ == "__main__":
     test_make_dataset_nus_drawn_in_nus()
     test_make_dataset_seed()
     test_make_dataset_divergence_free()
+    test_energy_spectrum_shape()
+    test_energy_spectrum_parseval()
+    test_energy_spectrum_unique_wave()
+    test_relative_divergence_iszero_from_psi()
+    test_relative_divergence_known_field()

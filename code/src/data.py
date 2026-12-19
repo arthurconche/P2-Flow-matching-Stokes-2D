@@ -1,16 +1,4 @@
-"""Random divergence-free 2D fields and exact unsteady Stokes solver.
-
-Grid: N x N points on [0, 2*pi)^2, periodic.
-Wavenumbers: kx, ky from np.fft.fftfreq(N, d=1/N) (integers).
-
-Stream function psi -> velocity:  u = d(psi)/dy,  v = -d(psi)/dx
-In Fourier:  u_hat = 1j*ky*psi_hat,  v_hat = -1j*kx*psi_hat
-=> 1j*kx*u_hat + 1j*ky*v_hat = 0 exactly (divergence-free by construction).
-
-Unsteady Stokes on a periodic domain: d_t u = nu * Laplacian(u).
-Exact solution mode by mode: u_hat(k, T) = u_hat(k, 0) * exp(-nu * |k|^2 * T).
-Divergence-free is preserved (each mode is only rescaled).
-"""
+"""Random divergence-free 2D fields and exact unsteady Stokes solver (periodic grid, spectral)."""
 import numpy as np
 import pandas as pd
 
