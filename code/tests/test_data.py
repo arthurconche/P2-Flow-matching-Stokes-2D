@@ -13,6 +13,7 @@ SEED=42
 
 def test_initial_field_is_divergence_free():
     # draw psi, compute the velocity, check max |div u| is at machine precision
+    """A field built from a stream function has zero divergence."""
     N = 32
     x = 2 * np.pi * np.arange(N)/N
     X, Y = np.meshgrid(x,x, indexing="ij")
@@ -21,6 +22,7 @@ def test_initial_field_is_divergence_free():
     assert np.max(np.abs(divergence(vel=vel))) < 1e-10, "divergence is non zero"
 
 def test_divergence_of_known_field():
+    """div(sin x, sin y) = cos x + cos y."""
     N=32
     x = 2 * np.pi * np.arange(N)/N
     X, Y = np.meshgrid(x,x, indexing="ij")
@@ -28,6 +30,7 @@ def test_divergence_of_known_field():
     assert np.max(np.abs(divergence(vel) - (np.cos(X) + np.cos(Y)))) < 1e-10
 
 def test_divergence_ongaussian():
+    """A random field is divergence-free, has zero mean and no energy outside the band."""
     N, beta, k_max = 32, 2., 8.
     rng = np.random.default_rng(seed=SEED)
     psi = random_stream_function(N=N, beta=beta,k_max=k_max, rng=rng)
@@ -41,6 +44,7 @@ def test_divergence_ongaussian():
 
 
 def test_stokes_preserves_divergence_free():
+    """Stokes evolution keeps the field divergence-free."""
     N, beta, k_max = 32, 2., 8.
     T, nu = .05, 1.
     rng = np.random.default_rng(seed=SEED)
@@ -55,6 +59,7 @@ def test_stokes_preserves_divergence_free():
 def test_stokes_spectrum_matches_theory():
     # mode by mode: |u_hat_k(T)|^2 / |u_hat_k(0)|^2 == exp(-2 nu |k|^2 T) for every nonzero mode
     # (per shell the law is only approximate: a shell mixes slightly different |k|)
+    """Each Fourier mode is damped by exp(-2 nu |k|^2 T)."""
     N, beta, k_max = 32, 2., 8.
     T, nu = .05, 1.
     rng = np.random.default_rng(seed=SEED)
@@ -72,6 +77,7 @@ def test_stokes_spectrum_matches_theory():
 
 
 def test_nu_zero_is_identity():
+    """With nu = 0 the field does not change."""
     N, beta, k_max = 32, 2., 8.
     rng = np.random.default_rng(seed=SEED)
     psi = random_stream_function(N=N, beta = beta, k_max=k_max, rng=rng)
@@ -80,6 +86,7 @@ def test_nu_zero_is_identity():
     assert np.allclose(stokes_evolve(vel=vel0, nu=0., T=1.), vel0), "nu =0 should not change the field"
 
 def test_make_dataset_form_check():
+    """make_dataset returns arrays of shapes (n, 2, N, N) and (n,)."""
     n_samples=10
     N, beta, k_max = 32, 2., 8.
     nus=[0.01, 0.05, 0.1]
@@ -89,6 +96,7 @@ def test_make_dataset_form_check():
     assert nus_drawn.shape == (n_samples,), "nus_drawn is not shaped as n_samples"
 
 def test_make_dataset_nus_drawn_in_nus():
+    """Every drawn nu belongs to the given list."""
     n_samples=10
     N, beta, k_max = 32, 2., 8.
     nus=(1/100)*np.arange(0,20)
@@ -98,6 +106,7 @@ def test_make_dataset_nus_drawn_in_nus():
     assert np.isin(nus_drawn, nus).all(), "nus drawn out of nus"
 
 def test_make_dataset_seed():
+    """Same seed gives the same dataset."""
     n_samples=10
     N, beta, k_max = 32, 2., 8.
     nus=(1/100)*np.arange(0,20)
@@ -112,6 +121,7 @@ def test_make_dataset_seed():
 
 
 def test_make_dataset_divergence_free():
+    """Every field of the dataset is divergence-free."""
     n_samples=10
     N, beta, k_max = 32, 2., 8.
     nus=(1/100)*np.arange(0,20)
@@ -121,6 +131,7 @@ def test_make_dataset_divergence_free():
         assert np.max(np.abs(divergence(u_Ts[i]))) < 1e-10, f"Divergence non zero for sample {i}"
 
 def test_energy_spectrum_shape():
+    """energy_spectrum returns N//2 + 1 shells."""
     N, beta, k_max = 32, 2., 8.
     rng = np.random.default_rng(seed=SEED)
     psi = random_stream_function(N=N, beta = beta, k_max=k_max, rng=rng)
@@ -129,6 +140,7 @@ def test_energy_spectrum_shape():
     assert spectrum.shape == (N//2+1, ), "spectrum shape not (N//2+1, )"
 
 def test_energy_spectrum_parseval():
+    """The spectrum sums to the total energy (Parseval)."""
     N, beta, k_max = 32, 2., 8.
     rng = np.random.default_rng(seed=SEED)
     psi = random_stream_function(N=N, beta = beta, k_max=k_max, rng=rng)
@@ -139,6 +151,7 @@ def test_energy_spectrum_parseval():
     assert np.allclose(np.sum(spectrum), np.sum(nrj)), "sum of nrj =/= sum of spectrum"
 
 def test_energy_spectrum_unique_wave():
+    """A single wave puts all its energy in its own shell."""
     N=32
     lmbda = 3
     x = 2*np.pi * np.arange(N)/N
@@ -150,6 +163,7 @@ def test_energy_spectrum_unique_wave():
     assert np.isclose(spectrum[lmbda], np.sum(spectrum)), f"energy not only contained in layer {lmbda}"
 
 def test_relative_divergence_iszero_from_psi():
+    """Relative divergence is ~0 for a field built from a stream function."""
     N, beta, k_max = 32, 2., 8.
     rng = np.random.default_rng(seed=SEED)
     psi = random_stream_function(N=N, beta = beta, k_max=k_max, rng=rng)
@@ -158,6 +172,7 @@ def test_relative_divergence_iszero_from_psi():
     assert np.abs(relative_divergence(vel=vel)) < 1e-12, "relative divergence is non zero for vel from random stream function"
 
 def test_relative_divergence_known_field():
+    """Relative divergence of (sin x, sin y) is 1."""
     N=32
     x = 2*np.pi * np.arange(N)/N
     X, Y = np.meshgrid(x,x, indexing="ij")

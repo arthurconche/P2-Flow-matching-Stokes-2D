@@ -9,12 +9,7 @@ def wavenumbers(N):
     return KX, KY, K2
 
 def random_stream_function(N, beta, k_max, rng):
-    """Random real stream function psi of shape (N, N).
-
-    Fourier coefficients: complex Gaussian times amplitude |k|^(-beta),
-    set to zero for k = 0 and |k| > k_max.
-    Hint: draw psi_hat, then take np.real(np.fft.ifft2(psi_hat)) to get a real field.
-    """
+    """Random real stream function psi of shape (N, N)."""
     KX, KY, K2 = wavenumbers(N)
     K = np.sqrt(K2)
     mask = (K>=1) & (K<= k_max)
@@ -53,8 +48,6 @@ def stokes_evolve(vel, nu, T):
 def make_dataset(n_samples, N, nus, T, beta, k_max, seed=42):
     """Dataset of pairs (u(T), nu).
 
-    For each sample: draw nu in `nus`, a random initial field, evolve it to time T.
-    Return fields of shape (n_samples, 2, N, N) and nus of shape (n_samples,).
     """
     rng = np.random.default_rng(seed=seed)
     nus_drawn, us_T = [], []
