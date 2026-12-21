@@ -46,9 +46,7 @@ def stokes_evolve(vel, nu, T):
     return np.stack([u_T, v_T])
 
 def make_dataset(n_samples, N, nus, T, beta, k_max, seed=42):
-    """Dataset of pairs (u(T), nu).
-
-    """
+    """Dataset of pairs (u(T), nu)."""
     rng = np.random.default_rng(seed=seed)
     nus_drawn, us_T = [], []
     for i in range(n_samples):

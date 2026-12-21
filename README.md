@@ -49,3 +49,9 @@ pip install -r requirements.txt
 python code/tests/test_data.py
 python code/experiments/exp01_data_check.py
 ```
+
+## Use of AI
+
+I used Claude (Anthropic) as a tutor and reviewer throughout this project.
+I wrote the core code myself (`data.py`, `eval.py`, the tests and the Exp01 computations) and derived the exact Stokes solution.
+Claude explained concepts I was less familiar with (spectral methods, stream functions), reviewed my code and pointed out bugs, it also wrote parts of the plotting style and the docstrings.

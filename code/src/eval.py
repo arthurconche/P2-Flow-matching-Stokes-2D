@@ -34,11 +34,7 @@ def relative_divergence(vel):
 
 
 def energy_spectrum(vel):
-    """Shell-averaged energy spectrum E(k), k = 0, 1, ..., N//2.
-
-    E(k) = sum over modes with k - 1/2 <= |k| < k + 1/2 of 0.5 * (|u_hat|^2 + |v_hat|^2),
-    with the FFT normalised consistently (state the convention in the report).
-    """
+    """Shell-averaged energy spectrum E(k), k = 0, 1, ..., N//2."""
     N = vel.shape[1]
     _,_, K2 = wavenumbers(N)
     K = np.sqrt(K2)

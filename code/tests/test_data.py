@@ -12,7 +12,6 @@ SEED=42
 
 
 def test_initial_field_is_divergence_free():
-    # draw psi, compute the velocity, check max |div u| is at machine precision
     """A field built from a stream function has zero divergence."""
     N = 32
     x = 2 * np.pi * np.arange(N)/N
@@ -57,8 +56,6 @@ def test_stokes_preserves_divergence_free():
 
 
 def test_stokes_spectrum_matches_theory():
-    # mode by mode: |u_hat_k(T)|^2 / |u_hat_k(0)|^2 == exp(-2 nu |k|^2 T) for every nonzero mode
-    # (per shell the law is only approximate: a shell mixes slightly different |k|)
     """Each Fourier mode is damped by exp(-2 nu |k|^2 T)."""
     N, beta, k_max = 32, 2., 8.
     T, nu = .05, 1.
